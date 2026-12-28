@@ -33,6 +33,7 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)
 <button class="ghost" onclick="tab('nodes',this)">نودها</button>
 <button class="ghost" onclick="tab('customers',this)">مشتری‌ها</button>
 <button class="ghost" onclick="tab('tools',this)">ابزارها</button>
+<button class="ghost" onclick="tab('dd',this)">دانلود مستقیم</button>
 <button class="ghost" onclick="tab('settings',this)">تنظیمات</button></div>
 
 <section id="tab-tunnels"><div class="card"><h3>تونل جدید</h3>
@@ -72,6 +73,21 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)
 <div class="card"><h3>بکاپ رمزنگاری‌شده</h3><div class="row"><input id="bkpass" type="password" placeholder="رمز بکاپ">
 <button onclick="backup()">گرفتن بکاپ</button></div><textarea id="bkdata" rows="3" placeholder="خروجی بکاپ / برای ریستور اینجا پیست کن"></textarea>
 <button class="ghost" onclick="restore()">ریستور</button></div></section>
+
+<section id="tab-dd" style="display:none"><div class="card"><h3>دانلود مستقیم</h3>
+<p class="sub">آپلود کاربر از سرور ایران و تونل رد می‌شود، ولی دانلود مستقیم از سرور خارج به کاربر می‌رسد؛ ترافیک سرور ایران تقریباً فقط آپلود می‌شود و دانلود سریع‌تر است. لینک VLESS با ترنسپورت XHTTP بده (یا متن سابسکریپشن با چند لینک) تا دو لینک ساخته شود: یکی دانلود مستقیم، یکی پشتیبان (همه‌چیز از ایران).</p>
+<textarea id="ddlinks" rows="4" placeholder="vless://...?type=xhttp&security=reality&..."></textarea>
+<div class="row"><input id="ddiran" placeholder="آدرس سرور ایران (IP/دامنه)">
+<input id="ddforeign" placeholder="آدرس سرور خارج (IP/دامنه)">
+<input id="ddport" type="number" placeholder="پورت تونل (هر دو طرف یکی)"></div>
+<button onclick="dd()">ساخت لینک‌ها</button>
+<p class="sub" style="color:var(--bad)">⚠️ هشدار: ترافیک سرور ایران تقریباً فقط آپلود می‌شود و آپلود بالا ممکن است دیتاسنتر را به تعلیق سرور بکشاند. کاربر IP سرور خارج را می‌بیند؛ اگر آن IP فیلتر شود فقط لینک پشتیبان کار می‌کند، پس همیشه هر دو لینک را بده. پورت روی سرور خارج باید باز باشد و اینباند روی همه آدرس‌ها گوش بدهد (بدون PROXY protocol و بدون stream-one). کلاینت کاربر باید Xray جدید داشته باشد.</p>
+<div id="ddout"></div></div>
+<div class="card"><h3>راهنمای دستی در 3x-ui</h3>
+<p class="sub">۱) روی سرور خارج یک اینباند VLESS + XHTTP بساز (Reality یا TLS)، پورت را همان پورت تونل بگذار و Listen را خالی/همه آدرس‌ها بگذار؛ PROXY protocol را روشن نکن و mode را stream-one نگذار.<br>
+۲) در تنظیمات XHTTP همان اینباند، گزینه دانلود جدا (Separate Download / downloadSettings) را فعال کن و آدرس سرور خارج و همان پورت را بده.<br>
+۳) در بخش Hosts برای این اینباند دو هاست تعریف کن: یکی با آدرس سرور ایران (برای آپلود/پشتیبان) و دانلود مستقیم با آدرس سرور خارج؛ یا ساده‌تر: لینک ساب را اینجا به ابزار بده تا لینک آماده ساخته شود.<br>
+۴) روی سرور ایران فقط پورت تونل را به همان پورت سرور خارج فوروارد کن (تونل TCP در همین پنل).</p></div></section>
 
 <section id="tab-settings" style="display:none"><div class="card"><h3>تنظیمات</h3>
 <input id="spass" type="password" placeholder="رمز عبور جدید (خالی = بدون تغییر)">
@@ -124,5 +140,11 @@ async function backup(){const r=await api('/api/backup','POST',{Action:'export',
 async function restore(){const r=await api('/api/backup','POST',{Action:'import',Password:$('bkpass').value,Data:$('bkdata').value});alert(JSON.stringify(r));load()}
 async function settings(){const r=await api('/api/settings','POST',{new_password:$('spass').value,telegram_bot_token:$('stg').value,
  telegram_chat_id:$('stgchat').value,webhook_url:$('sweb').value,update_url:$('supd').value});$('smsg').textContent=JSON.stringify(r)}
+async function dd(){const r=await api('/api/tools/direct-download','POST',{links:$('ddlinks').value,iran:$('ddiran').value.trim(),foreign:$('ddforeign').value.trim(),port:+$('ddport').value});
+ if(!r.ok){$('ddout').innerHTML='<p style="color:var(--bad)">'+(r.error||'خطا')+'</p>';return}
+ $('ddout').innerHTML=r.results.map(x=>'<p class="sub">'+x.name+(x.warning?' — '+x.warning:'')+'</p>'+
+ '<label class="lbl">دانلود مستقیم</label><textarea rows="3" readonly onclick="this.select()">'+x.direct+'</textarea>'+
+ '<label class="lbl">پشتیبان (همه از ایران)</label><textarea rows="2" readonly onclick="this.select()">'+x.fallback+'</textarea>').join('')+
+ ((r.errors&&r.errors.length)?'<p style="color:var(--bad)">'+r.errors.join('<br>')+'</p>':'')}
 load();setInterval(()=>{if($('app').style.display!=='none')load()},15000);
 </script></body></html>`

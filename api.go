@@ -109,6 +109,7 @@ func (s *Server) Handler() http.Handler {
 		json.NewDecoder(r.Body).Decode(&in)
 		writeJSON(w, 200, Benchmark(in.URL, in.MB))
 	}))
+	mux.HandleFunc("/api/tools/direct-download", auth(s.directDownload))
 	mux.HandleFunc("/api/backup", auth(s.backup))
 	mux.HandleFunc("/api/settings", auth(s.settings))
 	return mux
