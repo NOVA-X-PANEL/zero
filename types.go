@@ -128,7 +128,7 @@ func pbkdf2(password, salt []byte, iter, keyLen int) []byte {
 func hashPassword(pw string) (salt, hash string) {
 	s := make([]byte, 16)
 	rand.Read(s)
-	h := pbkdf2([]byte(pw), s, 120000, 32)
+	h := pbkdf2([]byte(pw), s, 6000, 32)
 	return hex.EncodeToString(s), hex.EncodeToString(h)
 }
 
@@ -136,7 +136,7 @@ func checkPassword(pw, saltHex, hashHex string) bool {
 	s, err1 := hex.DecodeString(saltHex)
 	want, err2 := hex.DecodeString(hashHex)
 	if err1 != nil || err2 != nil { return false }
-	got := pbkdf2([]byte(pw), s, 120000, 32)
+	got := pbkdf2([]byte(pw), s, 6000, 32)
 	return hmac.Equal(got, want)
 }
 
